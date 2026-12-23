@@ -1,0 +1,91 @@
+project:
+  name: exolens-ml
+  version: 0.1.0
+  seed: 42
+
+paths:
+  raw_dir: data/raw
+  lightcurves_dir: data/raw/lightcurves
+  catalog_path: data/raw/koi_cumulative.csv
+  processed_dir: data/processed
+  dataset_npz: data/processed/koi_views.npz
+  manifest_csv: data/processed/manifest.csv
+  checkpoints_dir: artifacts/checkpoints
+  plots_dir: artifacts/plots
+
+data:
+  nasa_tap_url: https://exoplanetarchive.ipac.caltech.edu/TAP/sync
+  koi_table: cumulative
+  # binary: CONFIRMED -> 1, FALSE POSITIVE -> 0 (CANDIDATE excluded from training)
+  # multiclass: CONFIRMED -> 0, ECLIPSING_BINARY -> 1, OTHER_FP -> 2
+  task_mode: binary
+  include_candidates_in_inference: true
+  min_period_days: 0.5
+  max_period_days: 300.0
+  min_duration_hours: 0.5
+  min_model_snr: 5.0
+  max_targets: 200
+  download_quarters_limit: 4
+
+preprocessing:
+  global_bins: 2001
+  local_bins: 201
+  local_half_width_durations: 4.0
+  sigma_clip_low: null    # null/inf keeps deep planetary & EB transits intact
+  sigma_clip_high: 3.0
+  detrend_window_length: 101
+  detrend_polyorder: 2
+  min_valid_points: 50
+  use_robust_normalization: true
+
+split:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  group_col: kepid
+
+model:
+  name: cnn_transformer   # cnn_baseline | cnn_transformer
+  num_classes: 1          # 1 for binary BCEWithLogitsLoss, 3 for multiclass CE
+  dropout: 0.25
+  in_channels: 1
+  aux_features: 0         # set > 0 when passing tabular stellar/KOI features
+  cnn_baseline:
+    global_channels: [16, 32, 64, 128]
+    local_channels: [16, 32, 64]
+    kernel_size: 5
+    fc_dim: 256
+  cnn_transformer:
+    global_channels: [16, 32, 64]
+    local_channels: [16, 32, 64]
+    kernel_size: 5
+    d_model: 128
+    nhead: 4
+    num_layers: 2
+    dim_feedforward: 256
+    global_pool_tokens: 64
+    local_pool_tokens: 32
+    fc_dim: 256
+
+training:
+  epochs: 25
+  batch_size: 32
+  learning_rate: 0.0005
+  weight_decay: 0.0001
+  early_stopping_patience: 7
+  grad_clip_norm: 1.0
+  num_workers: 0
+  device: auto            # auto | cpu | cuda | mps
+  use_amp: false
+  use_class_weight: true
+  augment:
+    enabled: true
+    noise_std: 0.03
+    phase_flip_prob: 0.5
+    max_global_shift: 4
+    scale_jitter: 0.05
+
+evaluation:
+  threshold: 0.5
+  num_calibration_bins: 10
+  gradcam_num_samples: 4

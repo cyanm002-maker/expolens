@@ -1,2 +1,35 @@
+# Environment & secrets
 .env
 .venv
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local datasets (reproducible via src/data/download_data.py)
+data/
+
+# Model checkpoints & generated artifacts
+artifacts/checkpoints/*.pt
+artifacts/checkpoints/*.pth
+artifacts/checkpoints/*.ckpt
+artifacts/checkpoints/*.onnx
+artifacts/checkpoints/*.json
+artifacts/plots/*.png
+artifacts/plots/*.jpg
+artifacts/plots/*.svg
+!artifacts/checkpoints/.gitkeep
+!artifacts/plots/.gitkeep
+
+# Logs
+logs/
+*.log
+tensorboard/
