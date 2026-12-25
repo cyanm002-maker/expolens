@@ -1,5 +1,5 @@
-// Deterministic simulated catalog & light curve math for ExoLens frontend demo.
-// No backend required — replace these helpers with API calls when integrating backend.
+// Deterministic demonstration dataset & synthetic light curve generators for ExoLens.
+// Replace these exports with FastAPI / Lightkurve / Astropy endpoints when backend is live.
 
 function createRng(seed) {
   let s = seed >>> 0;
@@ -44,6 +44,33 @@ export const TARGETS = [
     seed: 11904151,
     summary:
       'Ultra-short-period rocky candidate orbiting a G-type main-sequence star with a clean flat-bottomed box transit.',
+    transitGeometry: {
+      impactParameter: 0.24,
+      aOverRstar: 3.45,
+      morphology: 'Flat-bottomed U-profile',
+      oddDepthPpm: 149,
+      evenDepthPpm: 155,
+      oddEvenSigma: 0.4,
+    },
+    gaiaDr3: {
+      sourceId: '2132155017099178624',
+      ruwe: 1.02,
+      parallaxMas: 5.36,
+      properMotionMasYr: 42.8,
+      crowding: 0.99,
+      status: 'verified',
+      note: 'Single-star astrometric solution; no bright Gaia DR3 companion within 4″.',
+    },
+    flares: [
+      {
+        id: 'FLR-K10-01',
+        peakBtjd: 1624.8,
+        durationMin: 22,
+        amplitudePpm: 620,
+        energyErg: '1.8 × 10³³',
+        classification: 'Impulsive micro-flare',
+      },
+    ],
     stellar: {
       spectralType: 'G-type',
       teffK: 5708,
@@ -123,7 +150,50 @@ export const TARGETS = [
     coords: 'RA 23h 06m 29.3s · DEC −05° 02′ 28.6″',
     seed: 27889259,
     summary:
-      'Earth-sized temperate world positioned squarely in the habitable zone of an ultracool M8V dwarf.',
+      'Earth-sized temperate world positioned squarely in the habitable zone of an active ultracool M8V dwarf.',
+    transitGeometry: {
+      impactParameter: 0.19,
+      aOverRstar: 52.8,
+      morphology: 'Limb-darkened U-profile',
+      oddDepthPpm: 213,
+      evenDepthPpm: 217,
+      oddEvenSigma: 0.2,
+    },
+    gaiaDr3: {
+      sourceId: '2635476908753563008',
+      ruwe: 1.07,
+      parallaxMas: 80.21,
+      properMotionMasYr: 1018.3,
+      crowding: 0.98,
+      status: 'verified',
+      note: 'High proper motion M8V confirmed with clean RUWE < 1.4.',
+    },
+    flares: [
+      {
+        id: 'FLR-TR1-01',
+        peakBtjd: 1621.4,
+        durationMin: 34,
+        amplitudePpm: 1840,
+        energyErg: '4.2 × 10³¹',
+        classification: 'Impulsive M-dwarf flare',
+      },
+      {
+        id: 'FLR-TR1-02',
+        peakBtjd: 1627.9,
+        durationMin: 19,
+        amplitudePpm: 980,
+        energyErg: '1.6 × 10³¹',
+        classification: 'Minor coronal flare',
+      },
+      {
+        id: 'FLR-TR1-03',
+        peakBtjd: 1633.2,
+        durationMin: 48,
+        amplitudePpm: 2760,
+        energyErg: '9.4 × 10³¹',
+        classification: 'Complex double-peak flare',
+      },
+    ],
     stellar: {
       spectralType: 'M8V',
       teffK: 2566,
@@ -204,6 +274,33 @@ export const TARGETS = [
     seed: 150428135,
     summary:
       'Long-period habitable-zone terrestrial planet around a quiet M2V dwarf monitored continuously by TESS.',
+    transitGeometry: {
+      impactParameter: 0.12,
+      aOverRstar: 81.4,
+      morphology: 'Symmetric U-profile',
+      oddDepthPpm: 171,
+      evenDepthPpm: 165,
+      oddEvenSigma: 0.3,
+    },
+    gaiaDr3: {
+      sourceId: '5284517766615492736',
+      ruwe: 1.04,
+      parallaxMas: 32.12,
+      properMotionMasYr: 194.6,
+      crowding: 0.99,
+      status: 'verified',
+      note: 'Isolated host star with low astrometric excess noise.',
+    },
+    flares: [
+      {
+        id: 'FLR-700-01',
+        peakBtjd: 1630.5,
+        durationMin: 16,
+        amplitudePpm: 510,
+        energyErg: '7.1 × 10³¹',
+        classification: 'Low-amplitude flare',
+      },
+    ],
     stellar: {
       spectralType: 'M2V',
       teffK: 3480,
@@ -284,6 +381,41 @@ export const TARGETS = [
     seed: 8120608,
     summary:
       'Outer habitable-zone terrestrial candidate showing subtle baseline drift due to M1V stellar granulation.',
+    transitGeometry: {
+      impactParameter: 0.38,
+      aOverRstar: 171.2,
+      morphology: 'Shallow U-profile (smeared)',
+      oddDepthPpm: 146,
+      evenDepthPpm: 136,
+      oddEvenSigma: 0.6,
+    },
+    gaiaDr3: {
+      sourceId: '2079573634144922880',
+      ruwe: 1.18,
+      parallaxMas: 5.61,
+      properMotionMasYr: 39.2,
+      crowding: 0.94,
+      status: 'review',
+      note: 'Faint background source at 3.2″ separation; AO imaging recommended.',
+    },
+    flares: [
+      {
+        id: 'FLR-186-01',
+        peakBtjd: 1623.1,
+        durationMin: 29,
+        amplitudePpm: 1320,
+        energyErg: '8.9 × 10³²',
+        classification: 'Moderate M1V flare',
+      },
+      {
+        id: 'FLR-186-02',
+        peakBtjd: 1635.6,
+        durationMin: 41,
+        amplitudePpm: 1690,
+        energyErg: '1.4 × 10³³',
+        classification: 'Impulsive white-light flare',
+      },
+    ],
     stellar: {
       spectralType: 'M1V',
       teffK: 3755,
@@ -364,6 +496,33 @@ export const TARGETS = [
     seed: 9651668,
     summary:
       'V-shaped dip paired with alternating odd/even depths strongly indicative of a blended eclipsing binary.',
+    transitGeometry: {
+      impactParameter: 0.89,
+      aOverRstar: 5.12,
+      morphology: 'Grazing V-profile',
+      oddDepthPpm: 218,
+      evenDepthPpm: 174,
+      oddEvenSigma: 3.1,
+    },
+    gaiaDr3: {
+      sourceId: '2127649182041152000',
+      ruwe: 1.84,
+      parallaxMas: 2.29,
+      properMotionMasYr: 11.4,
+      crowding: 0.81,
+      status: 'warn',
+      note: 'Elevated RUWE (1.84) strongly indicates unresolved binary companion.',
+    },
+    flares: [
+      {
+        id: 'FLR-965-01',
+        peakBtjd: 1626.3,
+        durationMin: 61,
+        amplitudePpm: 2450,
+        energyErg: '6.3 × 10³³',
+        classification: 'Active binary chromospheric flare',
+      },
+    ],
     stellar: {
       spectralType: 'F8V',
       teffK: 6180,
@@ -444,6 +603,41 @@ export const TARGETS = [
     seed: 201912552,
     summary:
       'Temperate sub-Neptune in the habitable zone of an M2.5V star with clean symmetric transit morphology.',
+    transitGeometry: {
+      impactParameter: 0.6,
+      aOverRstar: 71.9,
+      morphology: 'Symmetric U-profile',
+      oddDepthPpm: 176,
+      evenDepthPpm: 180,
+      oddEvenSigma: 0.2,
+    },
+    gaiaDr3: {
+      sourceId: '3910747531814692736',
+      ruwe: 1.01,
+      parallaxMas: 26.29,
+      properMotionMasYr: 158.1,
+      crowding: 0.99,
+      status: 'verified',
+      note: 'Well-behaved astrometry consistent with isolated single host star.',
+    },
+    flares: [
+      {
+        id: 'FLR-K218-01',
+        peakBtjd: 1622.7,
+        durationMin: 25,
+        amplitudePpm: 1140,
+        energyErg: '2.9 × 10³²',
+        classification: 'Impulsive M2.5V flare',
+      },
+      {
+        id: 'FLR-K218-02',
+        peakBtjd: 1631.9,
+        durationMin: 31,
+        amplitudePpm: 1410,
+        energyErg: '4.1 × 10³²',
+        classification: 'Impulsive M2.5V flare',
+      },
+    ],
     stellar: {
       spectralType: 'M2.5V',
       teffK: 3457,
@@ -498,7 +692,6 @@ export const TARGETS = [
   },
 ];
 
-// Transit box-model with soft limb-darkened ingress/egress.
 function transitModel(phase, depth, halfWidth, isVShape = false) {
   const absP = Math.abs(phase);
   if (absP >= halfWidth) return 0;
@@ -511,21 +704,18 @@ function transitModel(phase, depth, halfWidth, isVShape = false) {
   return -depth * (1 - edge * edge * (3 - 2 * edge));
 }
 
-// Generates scattered cadences + binned profile for a target & trial period.
-// Changing trialPeriod away from target.period visibly smears / shifts the transit dip.
 export function generateLightCurve(target, trialPeriod = target.period) {
   const rng = createRng(target.seed);
   const depth = target.depthPpm;
   const isVShape = target.status === 'warn';
   const halfWidth = 0.062;
 
-  // Measure fractional period detuning so the curve smears realistically
   const relErr = Math.abs(trialPeriod - target.period) / target.period;
-  const smearFactor = Math.min(1, relErr * 180); // ~0.5% offset heavily blurs the dip
+  const smearFactor = Math.min(1, relErr * 180);
   const phaseShift = ((trialPeriod - target.period) / target.period) * 65;
 
   const cadences = [];
-  const count = 190;
+  const count = 210;
   for (let i = 0; i < count; i += 1) {
     const basePhase = -0.495 + (i / (count - 1)) * 0.99;
     const jitter = (rng() - 0.5) * 0.01;
@@ -534,7 +724,7 @@ export function generateLightCurve(target, trialPeriod = target.period) {
       phaseShift === 0
         ? phase
         : ((phase + phaseShift * ((i % 5) - 2) * 0.15 + 0.5) % 1) - 0.5;
-    const noise = (rng() - 0.5) * 44 + (rng() - 0.5) * 38;
+    const noise = (rng() - 0.5) * 42 + (rng() - 0.5) * 34;
     const modelFlux =
       transitModel(effPhase, depth, halfWidth, isVShape) *
       (1 - smearFactor * 0.72);
@@ -544,8 +734,7 @@ export function generateLightCurve(target, trialPeriod = target.period) {
     });
   }
 
-  // Create ~37 evenly spaced phase bins like the reference screenshot
-  const numBins = 37;
+  const numBins = 39;
   const bins = [];
   for (let b = 0; b < numBins; b += 1) {
     const center = -0.48 + (b / (numBins - 1)) * 0.96;
@@ -559,11 +748,10 @@ export function generateLightCurve(target, trialPeriod = target.period) {
     const ideal =
       transitModel(center, depth, halfWidth, isVShape) *
       (1 - smearFactor * 0.78);
-    // Blend bin mean lightly with ideal curve so the binned profile is crisp
     const blended =
       smearFactor > 0.25
         ? meanFlux * 0.75 + ideal * 0.25
-        : ideal * 0.78 + meanFlux * 0.22;
+        : ideal * 0.8 + meanFlux * 0.2;
     bins.push({
       phase: Number(center.toFixed(3)),
       flux: Number(blended.toFixed(1)),
@@ -574,13 +762,79 @@ export function generateLightCurve(target, trialPeriod = target.period) {
   return { cadences, bins, smearFactor };
 }
 
+export function generateOddEvenTransits(target) {
+  const rng = createRng(target.seed + 313);
+  const { oddDepthPpm, evenDepthPpm } = target.transitGeometry;
+  const isVShape = target.status === 'warn';
+  const points = [];
+  const count = 41;
+  for (let i = 0; i < count; i += 1) {
+    const phase = -0.22 + (i / (count - 1)) * 0.44;
+    const oddNoise = (rng() - 0.5) * 14;
+    const evenNoise = (rng() - 0.5) * 14;
+    points.push({
+      phase: Number(phase.toFixed(3)),
+      odd: Number((transitModel(phase, oddDepthPpm, 0.068, isVShape) + oddNoise).toFixed(1)),
+      even: Number((transitModel(phase, evenDepthPpm, 0.068, isVShape) + evenNoise).toFixed(1)),
+    });
+  }
+  return points;
+}
+
+export function generateContinuousLightCurve(target) {
+  const rng = createRng(target.seed + 909);
+  const startBtjd = 1618;
+  const endBtjd = 1638;
+  const count = 220;
+  const points = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const t = startBtjd + (i / (count - 1)) * (endBtjd - startBtjd);
+    const trend = Math.sin(t * 0.34) * 165 + Math.cos(t * 0.19) * 110;
+    const noise = (rng() - 0.5) * 95;
+    let flareFlux = 0;
+    let flareId = null;
+
+    target.flares.forEach((f) => {
+      const dt = t - f.peakBtjd;
+      if (dt >= -0.06 && dt <= 0.72) {
+        if (dt < 0) {
+          const rise = Math.exp(-Math.pow(dt / 0.032, 2)) * f.amplitudePpm;
+          if (rise > flareFlux) {
+            flareFlux = rise;
+            flareId = f.id;
+          }
+        } else {
+          const decay = Math.exp(-dt / 0.18) * f.amplitudePpm;
+          if (decay > flareFlux) {
+            flareFlux = decay;
+            flareId = f.id;
+          }
+        }
+      }
+    });
+
+    const detrended = flareFlux + noise;
+    const raw = trend + detrended;
+
+    points.push({
+      time: Number(t.toFixed(2)),
+      raw: Number(raw.toFixed(1)),
+      detrended: Number(detrended.toFixed(1)),
+      flareId,
+    });
+  }
+
+  return points;
+}
+
 export function generatePeriodogram(target) {
   const rng = createRng(target.seed + 77);
   const points = [];
   const p0 = target.period;
   const minP = Math.max(0.4, p0 * 0.45);
   const maxP = p0 * 1.85;
-  const n = 90;
+  const n = 96;
 
   for (let i = 0; i < n; i += 1) {
     const period = minP + (i / (n - 1)) * (maxP - minP);

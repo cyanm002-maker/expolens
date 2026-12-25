@@ -8,18 +8,26 @@
     "build": "webpack --mode production"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.3",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@babel/preset-env": "^7.26.0",
     "@babel/preset-react": "^7.26.0",
+    "@babel/preset-typescript": "^7.29.17",
+    "@tailwindcss/postcss": "^4.1.17",
     "babel-loader": "^9.2.1",
     "css-loader": "^7.1.2",
     "html-webpack-plugin": "^5.6.3",
     "mini-css-extract-plugin": "^2.9.2",
+    "postcss": "^8.5.35",
+    "postcss-loader": "^8.2.2",
     "style-loader": "^4.0.0",
+    "tailwindcss": "^4.1.17",
     "webpack": "^5.97.1",
     "webpack-cli": "^6.0.1",
     "webpack-dev-server": "^5.2.0"
