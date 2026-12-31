@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Donut, LightCurve, MiniOrrery, Sparkline } from "../components/Charts";
 import { ConfidenceMeter, HZBadge, PlanetThumb } from "../components/ui";
 import { TargetCommandBar, targetBadgeTone } from "../components/AnalysisControls";
@@ -6,7 +6,7 @@ import { LightCurveChart } from "../components/LightCurveChart";
 import { PeriodogramChart } from "../components/PeriodogramChart";
 import { FlareLightCurveChart } from "../components/FlareLightCurveChart";
 import { TransitComparisonChart } from "../components/TransitComparisonChart";
-import { PipelineTelemetry, type PipelineStatus } from "../components/PipelineTelemetry";
+import { PipelineTelemetry } from "../components/PipelineTelemetry";
 import type { PortalTab } from "../components/Layout";
 import {
   IconArrowRight,
@@ -25,15 +25,8 @@ import {
 } from "../components/Icons";
 import { CATALOG } from "../data/catalog";
 import { PLANET_IMAGES } from "../data/images";
-import {
-  TARGETS,
-  generateContinuousLightCurve,
-  generateLightCurve,
-  generateOddEvenTransits,
-  generatePeriodogram,
-  getTargetByIdOrQuery,
-} from "../data/targets";
-import { buildCopilotReply, exportTargetDossier, type SessionUser } from "../utils/dossier";
+import { useExoLensWorkbench } from "../hooks/useExoLensWorkbench";
+import { buildCopilotReply, type SessionUser } from "../utils/dossier";
 import { buildLightCurve, mulberry32 } from "../utils/random";
 import { navigate } from "../router";
 import { cn } from "../utils/cn";
@@ -44,96 +37,68 @@ export default function Portal({
   onSelectTab,
   selectedTargetId,
   onSelectTarget,
+  targets,
+  onTargetUpdated,
 }: {
   user: SessionUser | null;
   activeTab: PortalTab;
   onSelectTab: (tab: PortalTab) => void;
   selectedTargetId: string;
   onSelectTarget: (id: string) => void;
+  targets?: any[];
+  onTargetUpdated?: (record: any) => void;
 }) {
   const [range, setRange] = useState<"7d" | "30d" | "90d">("30d");
-  const activeTarget = useMemo(
-    () => (TARGETS as any[]).find((t) => t.id === selectedTargetId) || TARGETS[0],
-    [selectedTargetId],
-  );
+  const [flareMode, setFlareMode] = useState<"detrended" | "raw">("detrended");
   const featured = CATALOG[1];
 
-  // Live workspace analysis state
-  const [query, setQuery] = useState(activeTarget.name);
-  const [mission, setMission] = useState(activeTarget.mission);
-  const [quarter, setQuarter] = useState(activeTarget.quarter);
-  const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus>("idle");
-  const [trialPeriod, setTrialPeriod] = useState<number>(activeTarget.period);
-  const [periodDraft, setPeriodDraft] = useState(activeTarget.period.toFixed(5));
-  const [flareMode, setFlareMode] = useState<"detrended" | "raw">("detrended");
-  const [toast, setToast] = useState("");
-  const timersRef = useRef<number[]>([]);
+  const {
+    activeTarget,
+    backendConnected,
+    query,
+    setQuery,
+    mission,
+    setMission,
+    quarter,
+    setQuarter,
+    pipelineStatus,
+    pipelineError,
+    isAnalyzing,
+    trialPeriod,
+    setTrialPeriod,
+    periodDraft,
+    setPeriodDraft,
+    toast,
+    handleRunAnalysis,
+    handleExport,
+    lightCurveData: targetLightCurve,
+    periodogramData,
+    oddEvenData,
+    continuousData: continuousCurve,
+  } = useExoLensWorkbench({
+    selectedTargetId,
+    targets,
+    onSelectTarget,
+    onTargetUpdated,
+  });
 
   // Copilot state
   const [chatMessages, setChatMessages] = useState<{ role: "assistant" | "user"; text: string }[]>([
     {
       role: "assistant",
-      text: `Loaded ${activeTarget.name} (${activeTarget.catalogId}) in demonstration mode. Ask about transit geometry, flare events, Gaia DR3 RUWE, or vetting checks.`,
+      text: `Loaded ${activeTarget.name} (${activeTarget.catalogId}). Ask about transit geometry, flare events, Gaia DR3 RUWE, or vetting checks.`,
     },
   ]);
   const [chatInput, setChatInput] = useState("");
 
   useEffect(() => {
-    return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-    };
-  }, []);
-
-  useEffect(() => {
-    setQuery(activeTarget.name);
-    setMission(activeTarget.mission);
-    setQuarter(activeTarget.quarter);
-    setTrialPeriod(activeTarget.period);
-    setPeriodDraft(activeTarget.period.toFixed(5));
     setChatMessages([
       {
         role: "assistant",
         text: `Loaded ${activeTarget.name} (${activeTarget.catalogId}). Ask about orbital period, stellar flares, Gaia DR3 verification, or vetting results.`,
       },
     ]);
-  }, [activeTarget]);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.clearTimeout((window as any).__exolensPortalToast);
-    (window as any).__exolensPortalToast = window.setTimeout(() => setToast(""), 2600);
-  };
-
-  const isAnalyzing = ["fetching", "detrending", "searching", "classifying"].includes(pipelineStatus);
-
-  const handleRunAnalysis = () => {
-    const match = getTargetByIdOrQuery(query);
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    setPipelineStatus("fetching");
-    const schedule: { delay: number; fn: () => void }[] = [
-      { delay: 800, fn: () => setPipelineStatus("detrending") },
-      { delay: 1600, fn: () => setPipelineStatus("searching") },
-      { delay: 2500, fn: () => setPipelineStatus("classifying") },
-      {
-        delay: 3250,
-        fn: () => {
-          onSelectTarget(match.id);
-          setQuery(match.name);
-          setTrialPeriod(match.period);
-          setPeriodDraft(match.period.toFixed(5));
-          setPipelineStatus("done");
-          showToast(`Analysis complete for ${match.name}`);
-        },
-      },
-      { delay: 4800, fn: () => setPipelineStatus("idle") },
-    ];
-    timersRef.current = schedule.map(({ delay, fn }) => window.setTimeout(fn, delay));
-  };
-
-  const handleExport = () => {
-    const file = exportTargetDossier(activeTarget, mission, quarter, trialPeriod);
-    showToast(`Exported ${file}`);
-  };
+  }, [activeTarget.id, activeTarget.name, activeTarget.catalogId]);
 
   const handleSendChat = (promptText?: string) => {
     const text = (promptText ?? chatInput).trim();
@@ -164,14 +129,6 @@ export default function Portal({
     return Array.from({ length: 42 }, (_, i) => 0.3 + rnd() * 0.4 + (i % 9 === 0 ? 0.3 : 0));
   }, []);
 
-  const targetLightCurve = useMemo(
-    () => generateLightCurve(activeTarget, trialPeriod),
-    [activeTarget, trialPeriod],
-  );
-  const periodogramData = useMemo(() => generatePeriodogram(activeTarget), [activeTarget]);
-  const oddEvenData = useMemo(() => generateOddEvenTransits(activeTarget), [activeTarget]);
-  const continuousCurve = useMemo(() => generateContinuousLightCurve(activeTarget), [activeTarget]);
-
   const hzPositionPct = useMemo(() => {
     const { semiMajorAu, hzInnerAu, hzOuterAu } = activeTarget.stellar;
     const min = hzInnerAu * 0.25;
@@ -201,7 +158,7 @@ export default function Portal({
     <div className="mx-auto max-w-[1240px]">
       {pipelineStatus !== "idle" && (
         <div className="-mx-4 -mt-6 mb-6 sm:-mx-6 lg:-mx-7">
-          <PipelineTelemetry status={pipelineStatus} onRetry={handleRunAnalysis} />
+          <PipelineTelemetry status={pipelineStatus} errorMessage={pipelineError} onRetry={handleRunAnalysis} />
         </div>
       )}
 
@@ -211,7 +168,7 @@ export default function Portal({
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-mint animate-pulse-dot" />
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-mint">
-              Observation window open · demo dataset
+              {backendConnected ? "Observation window open · live FastAPI backend" : "Observation window open · demo dataset"}
             </span>
           </div>
           <h1 className="mt-3 font-display text-[34px] leading-none text-ink sm:text-[40px]">
@@ -230,7 +187,7 @@ export default function Portal({
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleExport} className="btn btn-quiet !py-2 text-[11.5px]">
+          <button onClick={() => void handleExport("html")} className="btn btn-quiet !py-2 text-[11.5px]">
             <IconDownload className="h-3.5 w-3.5" /> Export report
           </button>
           <button onClick={() => onSelectTab("analysis")} className="btn btn-primary !py-2 text-[11.5px]">
@@ -252,7 +209,8 @@ export default function Portal({
             isAnalyzing={isAnalyzing}
             onRunAnalysis={handleRunAnalysis}
             onSelectTargetId={onSelectTarget}
-            onExportDossier={handleExport}
+            onExportDossier={() => void handleExport("json")}
+            targets={targets}
           />
         </div>
       )}
@@ -442,9 +400,9 @@ export default function Portal({
                 </div>
                 <div className="mt-3 divide-y divide-line/60">
                   {[
-                    { l: "TESS archive", v: "Demo mode", ok: false },
-                    { l: "ExoNet v4.2", v: "Simulated", ok: true },
-                    { l: "Gaia DR3", v: `RUWE ${activeTarget.gaiaDr3.ruwe}`, ok: activeTarget.gaiaDr3.status === "verified" },
+                    { l: "MAST / Archive", v: backendConnected ? "Connected" : "Demo mode", ok: backendConnected },
+                    { l: "Classifier", v: activeTarget.modelSource === "pytorch_checkpoint" ? "PyTorch" : backendConnected ? "Physics + BLS" : "Simulated", ok: true },
+                    { l: "Gaia DR3", v: `RUWE ${activeTarget.gaiaDr3.ruwe ?? "N/A"}`, ok: activeTarget.gaiaDr3.status === "verified" },
                     { l: "Vetting checks", v: `${activeTarget.vetting.filter((v: any) => v.status === "pass").length}/${activeTarget.vetting.length} pass`, ok: true },
                   ].map((s) => (
                     <div key={s.l} className="flex items-center justify-between py-2.5">
@@ -599,7 +557,9 @@ export default function Portal({
               <div className="panel p-5">
                 <div className="flex items-center justify-between">
                   <span className="eyebrow">02 / Classification</span>
-                  <span className="badge border-amber/30 bg-amber/10 text-amber">Demo</span>
+                  <span className={cn("badge", backendConnected ? "border-mint/30 bg-mint/10 text-mint" : "border-amber/30 bg-amber/10 text-amber")}>
+                    {backendConnected ? "Live" : "Demo"}
+                  </span>
                 </div>
                 <div className="mt-3 flex items-baseline justify-between">
                   <span className="font-display text-[24px] text-ink">{activeTarget.classification}</span>

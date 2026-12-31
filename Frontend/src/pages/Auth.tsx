@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { authLogin, authSignup } from "../api/client";
 import { IMAGES } from "../data/images";
 import { Logo } from "../components/ui";
 import {
@@ -45,11 +46,11 @@ export default function Auth({
     window.setTimeout(() => {
       onLogin?.(profile);
       setStatus("success");
-      window.setTimeout(() => navigate("portal"), 900);
-    }, 550);
+      window.setTimeout(() => navigate("portal"), 600);
+    }, 350);
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setInfo("");
@@ -65,20 +66,40 @@ export default function Auth({
       setError("Enter your full name to create a research account.");
       return;
     }
-    const inferredName = email
-      .split("@")[0]
-      .replace(/[._-]+/g, " ")
-      .split(" ")
-      .filter(Boolean)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
 
-    finishLogin({
-      name: mode === "signup" ? name.trim() : inferredName || "Researcher",
-      email: email.trim(),
-      role: "Researcher",
-      remember,
-    });
+    setStatus("loading");
+    try {
+      const authRes =
+        mode === "signup"
+          ? await authSignup({ name: name.trim(), email: email.trim(), password, role: "Researcher" })
+          : await authLogin({ email: email.trim(), password, remember });
+      onLogin?.({ ...authRes.user, remember });
+      setStatus("success");
+      window.setTimeout(() => navigate("portal"), 600);
+      return;
+    } catch (err: any) {
+      const msg = err instanceof Error ? err.message : "Authentication failed.";
+      const looksOffline = msg.includes("Failed to fetch") || msg.includes("HTTP 502") || msg.includes("504");
+      if (!looksOffline) {
+        setStatus("idle");
+        setError(msg);
+        return;
+      }
+      // Graceful offline fallback when backend isn't running
+      const inferredName = email
+        .split("@")[0]
+        .replace(/[._-]+/g, " ")
+        .split(" ")
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+      finishLogin({
+        name: mode === "signup" ? name.trim() : inferredName || "Researcher",
+        email: email.trim(),
+        role: "Researcher",
+        remember,
+      });
+    }
   };
 
   const handleDemoNasa = () => {
@@ -295,7 +316,7 @@ export default function Auth({
                   </button>
                 </p>
                 <p className="pt-2 text-center font-mono text-[8px] uppercase leading-relaxed tracking-[0.12em] text-dim/70">
-                  Local demonstration session · no credentials are transmitted to a server
+                  Connected to ExoLens FastAPI auth · offline demo fallback available
                 </p>
               </form>
             )}

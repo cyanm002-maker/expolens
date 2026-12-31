@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { FlareChart, LightCurve, ModelBars } from "../components/Charts";
 import { Reveal } from "../components/ui";
 import { TargetCommandBar, targetBadgeTone } from "../components/AnalysisControls";
@@ -6,7 +6,7 @@ import { LightCurveChart } from "../components/LightCurveChart";
 import { PeriodogramChart } from "../components/PeriodogramChart";
 import { FlareLightCurveChart } from "../components/FlareLightCurveChart";
 import { TransitComparisonChart } from "../components/TransitComparisonChart";
-import { PipelineTelemetry, type PipelineStatus } from "../components/PipelineTelemetry";
+import { PipelineTelemetry } from "../components/PipelineTelemetry";
 import {
   IconArrowRight,
   IconCheck,
@@ -18,15 +18,7 @@ import {
   IconStar,
   IconWave,
 } from "../components/Icons";
-import {
-  TARGETS,
-  generateContinuousLightCurve,
-  generateLightCurve,
-  generateOddEvenTransits,
-  generatePeriodogram,
-  getTargetByIdOrQuery,
-} from "../data/targets";
-import { exportTargetDossier } from "../utils/dossier";
+import { useExoLensWorkbench } from "../hooks/useExoLensWorkbench";
 import { buildFlareSeries, buildLightCurve, buildPhasedTransit } from "../utils/random";
 import { navigate } from "../router";
 import { cn } from "../utils/cn";
@@ -42,78 +34,50 @@ interface FlareEvent {
 
 export default function Analysis({
   selectedTargetId = "kepler-10",
+  targets,
   onSelectTarget,
+  onTargetUpdated,
 }: {
   selectedTargetId?: string;
+  targets?: any[];
   onSelectTarget?: (id: string) => void;
+  onTargetUpdated?: (record: any) => void;
 }) {
-  const activeTarget = useMemo(
-    () => (TARGETS as any[]).find((t) => t.id === selectedTargetId) || TARGETS[0],
-    [selectedTargetId],
-  );
-
   // New design ExoNet state
   const [range, setRange] = useState<"7d" | "30d" | "90d">("30d");
   const [threshold, setThreshold] = useState(0.3);
-
-  // Existing ExoLens live analysis state
-  const [query, setQuery] = useState(activeTarget.name);
-  const [mission, setMission] = useState(activeTarget.mission);
-  const [quarter, setQuarter] = useState(activeTarget.quarter);
-  const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus>("idle");
-  const [trialPeriod, setTrialPeriod] = useState<number>(activeTarget.period);
-  const [periodDraft, setPeriodDraft] = useState(activeTarget.period.toFixed(5));
   const [flareMode, setFlareMode] = useState<"detrended" | "raw">("detrended");
   const [workbenchTab, setWorkbenchTab] = useState<"transit" | "bls" | "oddeven" | "flares" | "vetting">("transit");
-  const [toast, setToast] = useState("");
-  const timersRef = useRef<number[]>([]);
 
-  const clearTimers = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  };
-
-  useEffect(() => clearTimers, []);
-
-  useEffect(() => {
-    setQuery(activeTarget.name);
-    setMission(activeTarget.mission);
-    setQuarter(activeTarget.quarter);
-    setTrialPeriod(activeTarget.period);
-    setPeriodDraft(activeTarget.period.toFixed(5));
-  }, [activeTarget]);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.clearTimeout((window as any).__exolensToast);
-    (window as any).__exolensToast = window.setTimeout(() => setToast(""), 2600);
-  };
-
-  const isAnalyzing = ["fetching", "detrending", "searching", "classifying"].includes(pipelineStatus);
-
-  const handleRunAnalysis = () => {
-    const match = getTargetByIdOrQuery(query);
-    clearTimers();
-    setPipelineStatus("fetching");
-    const schedule: { delay: number; fn: () => void }[] = [
-      { delay: 800, fn: () => setPipelineStatus("detrending") },
-      { delay: 1600, fn: () => setPipelineStatus("searching") },
-      { delay: 2500, fn: () => setPipelineStatus("classifying") },
-      {
-        delay: 3250,
-        fn: () => {
-          onSelectTarget?.(match.id);
-          setQuery(match.name);
-          setTrialPeriod(match.period);
-          setPeriodDraft(match.period.toFixed(5));
-          setPipelineStatus("done");
-          showToast(`Analysis complete for ${match.name}`);
-        },
-      },
-      { delay: 4800, fn: () => setPipelineStatus("idle") },
-    ];
-    timersRef.current = schedule.map(({ delay, fn }) => window.setTimeout(fn, delay));
-  };
+  const {
+    activeTarget,
+    backendConnected,
+    query,
+    setQuery,
+    mission,
+    setMission,
+    quarter,
+    setQuarter,
+    pipelineStatus,
+    pipelineError,
+    isAnalyzing,
+    trialPeriod,
+    setTrialPeriod,
+    periodDraft,
+    setPeriodDraft,
+    toast,
+    handleRunAnalysis,
+    handleExport,
+    lightCurveData,
+    periodogramData,
+    oddEvenData,
+    continuousData,
+  } = useExoLensWorkbench({
+    selectedTargetId,
+    targets,
+    onSelectTarget,
+    onTargetUpdated,
+  });
 
   const periodStep = activeTarget.period >= 20 ? 0.05 : activeTarget.period >= 5 ? 0.005 : 0.001;
   const isPeriodDetuned = Math.abs(trialPeriod - activeTarget.period) > activeTarget.period * 0.0005;
@@ -133,20 +97,6 @@ export default function Analysis({
       setPeriodDraft(trialPeriod.toFixed(5));
     }
   };
-
-  const handleExport = () => {
-    const file = exportTargetDossier(activeTarget, mission, quarter, trialPeriod);
-    showToast(`Exported ${file}`);
-  };
-
-  // Existing deterministic scientific generators
-  const lightCurveData = useMemo(
-    () => generateLightCurve(activeTarget, trialPeriod),
-    [activeTarget, trialPeriod],
-  );
-  const periodogramData = useMemo(() => generatePeriodogram(activeTarget), [activeTarget]);
-  const oddEvenData = useMemo(() => generateOddEvenTransits(activeTarget), [activeTarget]);
-  const continuousData = useMemo(() => generateContinuousLightCurve(activeTarget), [activeTarget]);
 
   const planetProb =
     activeTarget.status === "warn"
@@ -204,7 +154,7 @@ export default function Analysis({
 
   return (
     <div className="pt-[70px]">
-      <PipelineTelemetry status={pipelineStatus} onRetry={handleRunAnalysis} />
+      <PipelineTelemetry status={pipelineStatus} errorMessage={pipelineError} onRetry={handleRunAnalysis} />
 
       <div className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-8 sm:px-8 sm:pt-10 lg:pt-14">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -228,7 +178,7 @@ export default function Analysis({
                 </button>
               ))}
             </div>
-            <button onClick={handleExport} className="btn btn-quiet !py-2 text-[11.5px]">
+            <button onClick={() => void handleExport("html")} className="btn btn-quiet !py-2 text-[11.5px]">
               <IconDownload className="h-3.5 w-3.5" /> Export dossier
             </button>
           </div>
@@ -246,7 +196,8 @@ export default function Analysis({
             isAnalyzing={isAnalyzing}
             onRunAnalysis={handleRunAnalysis}
             onSelectTargetId={(id) => onSelectTarget?.(id)}
-            onExportDossier={handleExport}
+            onExportDossier={() => void handleExport("json")}
+            targets={targets}
           />
         </div>
 
@@ -276,7 +227,9 @@ export default function Analysis({
                   <span className={cn("badge", targetBadgeTone(activeTarget.status))}>
                     {activeTarget.statusLabel}
                   </span>
-                  <span className="badge border-amber/30 bg-amber/10 text-amber">Demo Data</span>
+                  <span className={cn("badge", backendConnected ? "border-mint/30 bg-mint/10 text-mint" : "border-amber/30 bg-amber/10 text-amber")}>
+                    {backendConnected ? "Live Backend" : "Demo Data"}
+                  </span>
                 </div>
                 <h2 className="mt-2 font-display text-[28px] leading-tight text-ink">
                   {activeTarget.name} <span className="text-[18px] text-dim">· {mission} {quarter}</span>
@@ -438,7 +391,9 @@ export default function Analysis({
                 <div className="panel-inset p-4">
                   <div className="flex items-center justify-between">
                     <span className="mono-label">ML Classification</span>
-                    <span className="badge border-amber/30 bg-amber/10 text-amber">Demo Model</span>
+                    <span className={cn("badge", backendConnected ? "border-mint/30 bg-mint/10 text-mint" : "border-amber/30 bg-amber/10 text-amber")}>
+                      {activeTarget.modelSource === "pytorch_checkpoint" ? "PyTorch Model" : backendConnected ? "Physics + BLS" : "Demo Model"}
+                    </span>
                   </div>
                   <div className="mt-3 flex items-baseline justify-between gap-2">
                     <span className="font-display text-[24px] leading-none text-ink">

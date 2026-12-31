@@ -30,9 +30,11 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 export default function Catalog({
   initialQuery,
+  targets,
   onSelectTarget,
 }: {
   initialQuery?: string;
+  targets?: any[];
   onSelectTarget?: (id: string) => void;
 }) {
   const [query, setQuery] = useState(initialQuery ?? "");
@@ -287,7 +289,8 @@ export default function Catalog({
         onClose={() => setSelected(null)}
         onOpenAnalysis={(entry) => {
           const normalized = entry.designation.toLowerCase().replace(/\s+/g, "");
-          const match = TARGETS.find(
+          const pool = targets && targets.length > 0 ? targets : (TARGETS as any[]);
+          const match = pool.find(
             (t: any) =>
               t.name.toLowerCase().replace(/\s+/g, "") === normalized ||
               t.name.toLowerCase().includes(entry.host.toLowerCase()),

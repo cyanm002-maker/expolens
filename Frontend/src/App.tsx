@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouteState } from "./router";
 import { Footer, Nav, PageShell, PortalShell, type PortalTab } from "./components/Layout";
+import { authLogout, authMe, getTarget, listTargets } from "./api/client";
 import { TARGETS } from "./data/targets";
 import type { SessionUser } from "./utils/dossier";
 import Home from "./pages/Home";
@@ -24,16 +25,85 @@ function loadSavedUser(): SessionUser | null {
 export default function App() {
   const { route, params } = useRouteState();
   const [user, setUser] = useState<SessionUser | null>(loadSavedUser);
+  const [targets, setTargets] = useState<any[]>(TARGETS as any[]);
   const [selectedTargetId, setSelectedTargetId] = useState<string>("kepler-10");
+  const [selectedRecord, setSelectedRecord] = useState<any | null>(null);
   const [portalTab, setPortalTab] = useState<PortalTab>("dashboard");
 
-  const activeTarget = useMemo(
-    () => (TARGETS as any[]).find((t) => t.id === selectedTargetId) || TARGETS[0],
-    [selectedTargetId],
-  );
+  // Load live backend targets & restore backend auth session on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const liveList = await listTargets();
+        if (!cancelled && Array.isArray(liveList) && liveList.length > 0) {
+          setTargets(liveList);
+        }
+      } catch {
+        // Keep static TARGETS fallback if backend is offline
+      }
+
+      const me = await authMe();
+      if (!cancelled && me) {
+        setUser(me);
+        try {
+          window.localStorage.setItem(SESSION_KEY, JSON.stringify(me));
+        } catch {
+          // ignore storage errors
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load full TargetRecord when selectedTargetId changes
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const rec = await getTarget(selectedTargetId);
+        if (!cancelled && rec) {
+          setSelectedRecord(rec);
+        }
+      } catch {
+        if (!cancelled) {
+          setSelectedRecord(null);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTargetId]);
+
+  const upsertTargetInList = useCallback((record: any) => {
+    setSelectedRecord(record);
+    setTargets((prev) => {
+      const idx = prev.findIndex((t) => t.id === record.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], ...record };
+        return copy;
+      }
+      return [record, ...prev];
+    });
+  }, []);
+
+  const activeTarget = useMemo(() => {
+    if (selectedRecord && selectedRecord.id === selectedTargetId) return selectedRecord;
+    return (
+      targets.find((t) => t.id === selectedTargetId) ||
+      (TARGETS as any[]).find((t) => t.id === selectedTargetId) ||
+      targets[0] ||
+      TARGETS[0]
+    );
+  }, [selectedRecord, selectedTargetId, targets]);
+
   const pendingReviewCount = useMemo(
-    () => (TARGETS as any[]).filter((t) => t.status === "review").length,
-    [],
+    () => targets.filter((t) => t.status === "review").length,
+    [targets],
   );
 
   useEffect(() => {
@@ -59,6 +129,7 @@ export default function App() {
   }, []);
 
   const handleLogout = useCallback(() => {
+    void authLogout();
     setUser(null);
     try {
       window.localStorage.removeItem(SESSION_KEY);
@@ -79,7 +150,7 @@ export default function App() {
         activeTargetCatalogId={activeTarget.catalogId}
         activeTargetQuarter={activeTarget.quarterShort}
         pendingReviewCount={pendingReviewCount}
-        activeFlareCount={activeTarget.flares.length}
+        activeFlareCount={activeTarget.flares?.length ?? 0}
       >
         <Portal
           user={user}
@@ -87,6 +158,8 @@ export default function App() {
           onSelectTab={setPortalTab}
           selectedTargetId={selectedTargetId}
           onSelectTarget={setSelectedTargetId}
+          targets={targets}
+          onTargetUpdated={upsertTargetInList}
         />
       </PortalShell>
     );
@@ -97,10 +170,11 @@ export default function App() {
       <Nav route={route} user={user} />
       <main key={route} className="page-enter">
         {route === "home" && <Home />}
-        {route === "explorer" && <Explorer onSelectTarget={setSelectedTargetId} />}
+        {route === "explorer" && <Explorer targets={targets} onSelectTarget={setSelectedTargetId} />}
         {route === "catalog" && (
           <Catalog
             initialQuery={params.get("q") ?? undefined}
+            targets={targets}
             onSelectTarget={setSelectedTargetId}
           />
         )}
@@ -108,6 +182,8 @@ export default function App() {
           <Analysis
             selectedTargetId={selectedTargetId}
             onSelectTarget={setSelectedTargetId}
+            targets={targets}
+            onTargetUpdated={upsertTargetInList}
           />
         )}
         {route === "auth" && <Auth params={params} onLogin={handleLogin} />}
