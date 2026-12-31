@@ -67,10 +67,18 @@ module.exports = (env, argv) => {
       static: {
         directory: path.resolve(__dirname, 'public'),
       },
-      port: 3000,
+      port: Number(process.env.PORT || 3000),
       hot: true,
       open: true,
       historyApiFallback: true,
+      proxy: [
+        {
+          context: ['/api'],
+          target: process.env.EXOLENS_BACKEND_URL || 'http://localhost:8000',
+          changeOrigin: true,
+          ws: true,
+        },
+      ],
     },
   };
 };

@@ -51,8 +51,10 @@ function Toggle({
 }
 
 export default function Explorer({
+  targets,
   onSelectTarget,
 }: {
+  targets?: any[];
   onSelectTarget?: (id: string) => void;
 }) {
   const [systemId, setSystemId] = useState(SYSTEMS[0].id);
@@ -102,7 +104,8 @@ export default function Explorer({
 
   const openFullAnalysis = () => {
     const normalized = selected.name.toLowerCase().replace(/\s+/g, "");
-    const match = TARGETS.find(
+    const pool = targets && targets.length > 0 ? targets : (TARGETS as any[]);
+    const match = pool.find(
       (t: any) =>
         t.name.toLowerCase().replace(/\s+/g, "") === normalized ||
         t.name.toLowerCase().includes(system.name.toLowerCase()) ||

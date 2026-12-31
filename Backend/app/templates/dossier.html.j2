@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ExoLens Candidate Dossier — {{ target.name }} ({{ target.catalogId }})</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      margin: 0 auto;
+      max-width: 820px;
+      padding: 24px;
+      line-height: 1.45;
+      font-size: 13px;
+    }
+    header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .kicker {
+      font-family: monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .sub { color: #475569; font-size: 12px; margin-top: 2px; }
+    .badge {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 4px;
+      border: 1px solid #0f766e;
+      color: #0f766e;
+      background: #f0fdfa;
+      white-space: nowrap;
+    }
+    .badge.warn { border-color: #b45309; color: #b45309; background: #fffbeb; }
+    .badge.review { border-color: #0369a1; color: #0369a1; background: #f0f9ff; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .card-label {
+      font-family: monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+    }
+    .card-value { font-size: 16px; font-weight: 700; margin-top: 3px; }
+    .card-sub { font-size: 11px; color: #475569; }
+    h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #1e293b;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+      margin: 18px 0 10px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12px;
+    }
+    th {
+      font-family: monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+      background: #f8fafc;
+    }
+    .pill {
+      font-family: monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .pill-pass { background: #dcfce7; color: #166534; }
+    .pill-review { background: #e0f2fe; color: #075985; }
+    .pill-warn { background: #fef3c7; color: #92400e; }
+    .pill-fail { background: #fee2e2; color: #991b1b; }
+    .svg-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px;
+      background: #ffffff;
+      margin-bottom: 14px;
+    }
+    footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 11px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="kicker">ExoLens Candidate Vetting Dossier · {{ target.mission }} · {{ target.quarter }}</div>
+      <h1>{{ target.name }} <span style="font-weight:400; color:#475569;">({{ target.catalogId }})</span></h1>
+      <div class="sub">{{ target.coords }} · Generated {{ generated_at }}</div>
+    </div>
+    <div class="badge {{ target.status }}">{{ target.classification }} · {{ target.statusLabel }}</div>
+  </header>
+
+  <p><strong>Assessment Summary:</strong> {{ target.summary }}
+  <em>Note: ExoLens prioritizes transit candidates and false positives only; follow-up radial velocity or high-resolution imaging is required before any planet validation.</em></p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Classifier Score</div>
+      <div class="card-value">{{ "%.1f"|format(target.confidence) }}%</div>
+      <div class="card-sub">EB {{ "%.1f"|format(target.ebProb) }}% · Other FP {{ "%.1f"|format(target.otherProb) }}% ({{ target.modelSource }})</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Orbital Period (BLS)</div>
+      <div class="card-value">{{ "%.5f"|format(target.period) }} d</div>
+      <div class="card-sub">± {{ "%.5f"|format(target.periodErr) }} d · Trial {{ "%.5f"|format(trial_period) }} d · SNR {{ "%.1f"|format(target.snr) }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Estimated Radius</div>
+      <div class="card-value">{{ "%.2f"|format(target.radiusEarth) }} R⊕</div>
+      <div class="card-sub">± {{ "%.2f"|format(target.radiusErr) }} R⊕ · Depth {{ "%.0f"|format(target.depthPpm) }} ppm · Dur {{ "%.2f"|format(target.durationHours) }} h</div>
+    </div>
+  </div>
+
+  {% if svg_polyline %}
+  <h2>Phase-Folded Transit Profile</h2>
+  <div class="svg-box">
+    <svg viewBox="0 0 600 130" width="100%" height="130" xmlns="http://www.w3.org/2000/svg">
+      <line x1="20" y1="25" x2="580" y2="25" stroke="#cbd5e1" stroke-dasharray="4 4" stroke-width="1" />
+      <polyline fill="none" stroke="#0f766e" stroke-width="2" points="{{ svg_polyline }}" />
+    </svg>
+  </div>
+  {% endif %}
+
+  <h2>Automated Physics Vetting Checks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Check</th>
+        <th>Outcome</th>
+        <th>Diagnostic Evidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for check in target.vetting %}
+      <tr>
+        <td><strong>{{ check.name }}</strong></td>
+        <td><span class="pill pill-{{ check.status }}">{{ check.label }}</span></td>
+        <td>{{ check.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Transit Geometry &amp; Host Star (Gaia DR3)</h2>
+  <table>
+    <tbody>
+      <tr>
+        <th>Morphology / Impact Parameter</th>
+        <td>{{ target.transitGeometry.morphology }} (b = {{ target.transitGeometry.impactParameter }}, a/R★ = {{ target.transitGeometry.aOverRstar }})</td>
+        <th>Odd / Even Depth</th>
+        <td>{{ target.transitGeometry.oddDepthPpm }} vs {{ target.transitGeometry.evenDepthPpm }} ppm ({{ target.transitGeometry.oddEvenSigma }}σ)</td>
+      </tr>
+      <tr>
+        <th>Gaia DR3 Source ID</th>
+        <td>{{ target.gaiaDr3.sourceId }} (RUWE {{ target.gaiaDr3.ruwe if target.gaiaDr3.ruwe is not none else "N/A" }})</td>
+        <th>Parallax / Crowding</th>
+        <td>{{ target.gaiaDr3.parallaxMas if target.gaiaDr3.parallaxMas is not none else "N/A" }} mas · Crowding {{ target.gaiaDr3.crowding }}</td>
+      </tr>
+      <tr>
+        <th>Host Star Properties</th>
+        <td>{{ target.stellar.spectralType }} · Teff {{ target.stellar.teffK }} K · R★ {{ target.stellar.radiusSolar }} R☉ · M★ {{ target.stellar.massSolar }} M☉</td>
+        <th>Distance / Mag</th>
+        <td>{{ target.stellar.distanceLy }} ly · G/V mag {{ target.stellar.magnitude }}</td>
+      </tr>
+      <tr>
+        <th>Orbit &amp; Habitable Zone</th>
+        <td>a = {{ target.stellar.semiMajorAu }} AU · Teq ≈ {{ target.eqTempK }} K{% if target.stellar.insolationEarth is not none %} · S = {{ target.stellar.insolationEarth }} S⊕{% endif %}</td>
+        <th>Conservative HZ Bounds</th>
+        <td>{{ target.stellar.hzInnerAu }} – {{ target.stellar.hzOuterAu }} AU</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer>
+    Astrometric cross-match uses Gaia DR3 (Gaia DR4 released Dec 2, 2026 is noted as a planned future upgrade).
+    All parameters describe an unvalidated transit candidate and require independent follow-up observations.
+  </footer>
+</body>
+</html>

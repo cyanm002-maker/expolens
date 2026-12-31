@@ -27,6 +27,7 @@ export function TargetCommandBar({
   onRunAnalysis,
   onSelectTargetId,
   onExportDossier,
+  targets,
 }: {
   query: string;
   onQueryChange: (q: string) => void;
@@ -38,21 +39,28 @@ export function TargetCommandBar({
   onRunAnalysis: () => void;
   onSelectTargetId: (id: string) => void;
   onExportDossier?: () => void;
+  targets?: any[];
 }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
+  const suggestionPool = targets && targets.length > 0 ? targets : TARGETS;
+
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return TARGETS;
-    return TARGETS.filter(
+    if (!q) return suggestionPool;
+    return suggestionPool.filter(
       (t: any) =>
         t.name.toLowerCase().includes(q) ||
         t.catalogId.toLowerCase().includes(q) ||
         t.mission.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, suggestionPool]);
 
-  const quarterOptions: string[] = (MISSIONS as Record<string, string[]>)[mission] || (MISSIONS as any).Kepler;
+  const baseOptions: string[] = (MISSIONS as Record<string, string[]>)[mission] || (MISSIONS as any).Kepler;
+  const allOption = mission === "TESS" ? "All Sectors" : mission === "K2" ? "All Campaigns" : "All Quarters";
+  const quarterOptions: string[] = baseOptions.includes(quarter) || !quarter
+    ? [...baseOptions, allOption]
+    : [quarter, ...baseOptions, allOption];
   const periodLabel = mission === "TESS" ? "Sector" : mission === "K2" ? "Campaign" : "Quarter";
 
   return (

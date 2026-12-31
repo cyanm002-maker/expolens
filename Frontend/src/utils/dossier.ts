@@ -55,8 +55,12 @@ export function exportTargetDossier(target: any, mission: string, quarter: strin
 export function buildCopilotReply(target: any, question: string): string {
   const q = question.toLowerCase();
   if (q.includes("flare") || q.includes("activity")) {
-    const f0 = target.flares[0];
-    return `${target.name} has ${target.flares.length} flagged flare event(s) in the current demonstration window. Peak event: ${f0.id} (+${f0.amplitudePpm} ppm, ${f0.durationMin} min, ${f0.energyErg} erg). Open Flare Detection to inspect detrended vs raw photometry.`;
+    const flares = target.flares || [];
+    if (flares.length === 0) {
+      return `${target.name} has 0 cataloged flare events in the current window.`;
+    }
+    const f0 = flares[0];
+    return `${target.name} has ${flares.length} flagged flare event(s) in the current window. Peak event: ${f0.id} (+${f0.amplitudePpm} ppm, ${f0.durationMin} min, ${f0.energyErg} erg). Open Flare Detection to inspect detrended vs raw photometry.`;
   }
   if (q.includes("gaia") || q.includes("ruwe") || q.includes("blend")) {
     return `Gaia DR3 ${target.gaiaDr3.sourceId}: RUWE = ${target.gaiaDr3.ruwe}, parallax = ${target.gaiaDr3.parallaxMas} mas, crowding = ${target.gaiaDr3.crowding}. ${target.gaiaDr3.note}`;
